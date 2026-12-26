@@ -1,0 +1,952 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>DeepSeek V4.1 Flash — Auto-Selected DP vs. PP Calculators</title>
+<style>
+  :root {
+    --bg: #eef2f6;
+    --surface: #ffffff;
+    --navy: #0b213b;
+    --teal: #0d9488;
+    --teal-soft: #e6f7f5;
+    --indigo: #3730a3;
+    --indigo-soft: #eef2ff;
+    --slate: #4f657a;
+    --border: #d5dfe9;
+    --pass-bg: #dcfce7;
+    --pass-fg: #166534;
+    --cond-bg: #fef3c7;
+    --cond-fg: #92400e;
+    --fail-bg: #fee2e2;
+    --fail-fg: #991b1b;
+    --radius: 14px;
+    --shadow: 0 3px 14px rgba(11, 33, 59, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--navy);
+    font: 15px/1.55 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+
+  header {
+    background: linear-gradient(120deg, var(--navy) 0%, #143d5c 100%);
+    color: #fff;
+    padding: 28px 20px;
+    border-bottom: 4px solid #2dd4bf;
+  }
+
+  .wrap {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  header .wrap { padding: 0; }
+
+  .eyebrow {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #5eead4;
+    margin-bottom: 6px;
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 3vw, 32px);
+    letter-spacing: -0.5px;
+    line-height: 1.15;
+  }
+
+  header p {
+    margin: 0;
+    color: #c8dae8;
+    font-size: 14px;
+  }
+
+  main { padding: 24px 0 48px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .section-head h2 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .recipe-pill {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--slate);
+    background: #f1f5f9;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 12px;
+  }
+
+  .inputs-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 16px;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.45px;
+    color: var(--slate);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .field label span.val {
+    color: var(--teal);
+    font-size: 13.5px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  input[type="number"], select {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid #c2d0dd;
+    background: #fff;
+    color: var(--navy);
+    font: 600 14.5px/1.2 inherit;
+  }
+
+  input[type="number"]:focus, select:focus {
+    outline: none;
+    border-color: var(--teal);
+    box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
+  }
+
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--teal);
+    cursor: pointer;
+    margin: 5px 0 0;
+  }
+
+  .btn-ghost {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--slate);
+    padding: 7px 12px;
+    border-radius: 8px;
+    font: 600 12px inherit;
+    cursor: pointer;
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--teal);
+    color: var(--teal);
+  }
+
+  .demand-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+    gap: 12px;
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid #e6edf3;
+  }
+
+  .metric {
+    background: #f6f9fc;
+    border-left: 3px solid var(--teal);
+    border-radius: 8px;
+    padding: 11px 13px;
+  }
+
+  .metric small {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--slate);
+  }
+
+  .metric strong {
+    display: block;
+    font-size: 19px;
+    font-weight: 800;
+    margin-top: 2px;
+  }
+
+  .mobile-tabs {
+    display: none;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tab-btn {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--navy);
+    font: 700 13.5px inherit;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+
+  .dual-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+    margin-bottom: 20px;
+  }
+
+  .calc-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  .calc-card.dp { border-top: 5px solid var(--teal); }
+  .calc-card.pp { border-top: 5px solid var(--indigo); }
+
+  .calc-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .calc-top h3 {
+    margin: 6px 0 3px;
+    font-size: 19px;
+    line-height: 1.25;
+  }
+
+  .calc-top .sub {
+    font-size: 13px;
+    color: var(--slate);
+  }
+
+  .price-box {
+    text-align: right;
+  }
+
+  .price-box small {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--slate);
+  }
+
+  .price-box strong {
+    font-size: 22px;
+    color: var(--navy);
+  }
+
+  .badge-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.45px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .badge-pass { background: var(--pass-bg); color: var(--pass-fg); }
+  .badge-cond { background: var(--cond-bg); color: var(--cond-fg); }
+  .badge-fail { background: var(--fail-bg); color: var(--fail-fg); }
+  .badge-dp { background: var(--teal-soft); color: #0f766e; }
+  .badge-pp { background: var(--indigo-soft); color: var(--indigo); }
+  .badge-auto { background: #e2e8f0; color: #1e293b; }
+
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .kpi {
+    border: 1px solid var(--border);
+    background: #fcfdfe;
+    border-radius: 10px;
+    padding: 11px 12px;
+  }
+
+  .kpi small {
+    display: block;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: var(--slate);
+  }
+
+  .kpi strong {
+    display: block;
+    font-size: 16px;
+    margin-top: 2px;
+    color: var(--navy);
+  }
+
+  .kpi span {
+    display: block;
+    font-size: 12px;
+    color: var(--slate);
+    margin-top: 2px;
+  }
+
+  .why-box {
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--teal);
+    border-radius: 10px;
+    padding: 13px 15px;
+    margin-top: 10px;
+  }
+
+  .calc-card.pp .why-box { border-left-color: var(--indigo); }
+
+  .why-box h4 {
+    margin: 0 0 6px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--navy);
+  }
+
+  .why-box p {
+    margin: 0;
+    font-size: 13.5px;
+    color: #274057;
+  }
+
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  th, td {
+    padding: 10px 11px;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  th {
+    background: #f8fafc;
+    color: var(--slate);
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  th:first-child, td:first-child { text-align: left; }
+
+  tr.winner-dp { background: #f0fdfa; }
+  tr.winner-pp { background: #eef2ff; }
+  tr.winner-both { background: #ecfdf5; }
+
+  .winner-tag {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 800;
+    text-transform: uppercase;
+  }
+
+  .tag-dp { background: var(--teal-soft); color: #0f766e; }
+  .tag-pp { background: var(--indigo-soft); color: var(--indigo); }
+
+  .caveat-line {
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    color: #78350f;
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--slate);
+    margin-top: 20px;
+  }
+
+  @media (max-width: 960px) {
+    .mobile-tabs { display: flex; }
+    .dual-grid { grid-template-columns: 1fr; }
+    .calc-card.hidden-mobile { display: none; }
+    .price-box { text-align: left; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <span class="eyebrow">DeepSeek-V4.1-Flash &nbsp;·&nbsp; Automatic Architecture Selection</span>
+    <h1>DeepSeek V4.1 Flash — Auto-Selected DP vs. PP Calculators</h1>
+    <p>Presets are selected automatically for both Data Parallelism (DP) and Pipeline Parallelism (PP) from your 4 workload inputs.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- SHARED 4-INPUT BUYER BAR -->
+  <section class="card" aria-label="Shared Buyer Inputs">
+    <div class="section-head">
+      <h2>1. Workload Inputs</h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="recipe-pill">vLLM: consistent_hash · 5-tok DSpark · no retries</span>
+        <button type="button" id="resetBtn" class="btn-ghost">Reset Defaults</button>
+      </div>
+    </div>
+
+    <div class="inputs-grid">
+      <div class="field">
+        <label for="users">Users</label>
+        <input id="users" type="number" min="1" max="10000" step="1" value="250">
+      </div>
+
+      <div class="field">
+        <label for="streams">Streams / User</label>
+        <input id="streams" type="number" min="1" max="32" step="1" value="8">
+      </div>
+
+      <div class="field">
+        <label for="context">Context Length</label>
+        <select id="context">
+          <option value="8192">8K tokens</option>
+          <option value="16384">16K tokens</option>
+          <option value="32768">32K tokens</option>
+          <option value="65536">64K tokens</option>
+          <option value="131072">128K tokens</option>
+          <option value="262144">256K tokens</option>
+          <option value="524288">512K tokens</option>
+          <option value="1048576" selected>1M tokens (1,048,576)</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="speed">Target Token Speed <span class="val" id="speedVal">15 tok/s</span></label>
+        <input id="speed" type="range" min="5" max="60" step="1" value="15">
+      </div>
+    </div>
+
+    <div class="demand-strip">
+      <div class="metric">
+        <small>Total Streams</small>
+        <strong id="outStreams">2,000</strong>
+      </div>
+      <div class="metric">
+        <small>Required Output Rate</small>
+        <strong id="outReqRate">30,000 tok/s</strong>
+      </div>
+      <div class="metric">
+        <small>KV / Stream (890 B)</small>
+        <strong id="outKvPerStream">933.2 MB</strong>
+      </div>
+      <div class="metric">
+        <small>Replica Weight Floor</small>
+        <strong id="outWeightFloor">586.8 GB</strong>
+      </div>
+    </div>
+  </section>
+
+  <!-- MOBILE TAB SWITCHER -->
+  <div class="mobile-tabs" role="tablist">
+    <button type="button" class="tab-btn active" id="tabDp" onclick="setMobileTab('dp')">Auto DP Calculator</button>
+    <button type="button" class="tab-btn" id="tabPp" onclick="setMobileTab('pp')">Auto PP Calculator</button>
+  </div>
+
+  <!-- SIDE-BY-SIDE AUTO-SELECTED DP & PP CALCULATORS -->
+  <section class="dual-grid">
+    <article class="calc-card dp" id="dpCard" aria-live="polite"></article>
+    <article class="calc-card pp" id="ppCard" aria-live="polite"></article>
+  </section>
+
+  <!-- COMPACT AUTO-EVALUATED PRESETS TABLE -->
+  <section class="card">
+    <div class="section-head">
+      <h2>2. All Presets (Auto-Evaluated)</h2>
+      <small style="color:var(--slate);font-weight:600;">Winners highlighted for DP and PP based on current workload</small>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Preset</th>
+            <th>VRAM Pool</th>
+            <th>Host RAM</th>
+            <th>DP Replicas / Status</th>
+            <th>DP KV Slots</th>
+            <th>PP Stages / Status</th>
+            <th>PP KV Slots</th>
+            <th>Est. Cost (USD)</th>
+          </tr>
+        </thead>
+        <tbody id="autoTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="caveat-line">
+      <strong>Caveat:</strong> KV slot counts are memory-capacity upper bounds (not prefill-queue simulators), and 90% fixed prefix-cache hit rates rarely hold under real session resets and prompt edits.
+    </div>
+  </section>
+
+  <footer>
+    DeepSeek-V4.1-Flash · 510.3 GB weights (×1.15 = 586.8 GB/replica) · 890 B/token KV · ~183.1 GiB Engram host RAM · Decode: ~2,000 tok/s per H200, ~670 per RTX PRO 6000 (estimate) · Whole USD estimates.
+  </footer>
+
+</main>
+
+<script>
+'use strict';
+
+const RECIPE = {
+  baseWeightsGb: 510.3,
+  overheadFactor: 1.15,
+  replicaWeightGb: 510.3 * 1.15, // ~586.845 GB
+  engramGiB: 183.1,
+  kvBytesPerToken: 890,
+  // Output tok/s per GPU at high batch. H200: ~16,200 tok/s on 8 GPUs (measured on SXM).
+  // RTX PRO 6000: estimate, H200 scaled by memory bandwidth (1597 / 4800 GB/s).
+  tokPerGpu: { 141: 2000, 96: 670 }
+};
+
+// Two base servers; every preset is N copies of one of them
+const BASES = [
+  { id: 'rtx', name: 'Host', gpu: 'RTX PRO 6000', gpus: 8, vramPerGpu: 96, hostRamGb: 512, priceUsd: 112000, maxUnits: 5 },
+  { id: 'h200', name: 'G494-SB4-AAP2', gpu: 'H200 NVL', gpus: 8, vramPerGpu: 141, hostRamGb: 1024, priceUsd: 477277, maxUnits: 4 }
+];
+
+const PRESETS = BASES.flatMap(base => Array.from({ length: base.maxUnits }, (_, i) => {
+  const n = i + 1;
+  return {
+    id: `${base.id}-${n}x`,
+    label: `${n}x${base.name} - ${n * base.gpus}x${base.gpu} (${base.vramPerGpu} GB)`,
+    hosts: n,
+    gpus: n * base.gpus,
+    vramPerGpu: base.vramPerGpu,
+    hostRamGbPerHost: base.hostRamGb,
+    priceUsd: n * base.priceUsd
+  };
+})).sort((a, b) => a.priceUsd - b.priceUsd);
+
+const $ = id => document.getElementById(id);
+const fmt = (n, d = 0) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d });
+const fmtUsd = n => '$' + Math.round(n).toLocaleString('en-US');
+
+let mobileTab = 'dp';
+
+function statusBadge(status) {
+  if (status === 'PASS') return '<span class="badge badge-pass">PASS</span>';
+  if (status === 'CONDITIONAL') return '<span class="badge badge-cond">CONDITIONAL</span>';
+  return '<span class="badge badge-fail">OVER CAPACITY</span>';
+}
+
+function evaluateDP(preset, totalStreams, ctxTokens, targetSpeed) {
+  const totalVramGb = preset.gpus * preset.vramPerGpu;
+  const totalHostRamGb = preset.hosts * preset.hostRamGbPerHost;
+  const kvPerStreamGb = (ctxTokens * RECIPE.kvBytesPerToken) / 1e9;
+
+  // At least 1 replica per host; add more only while all streams' KV still fits
+  const engramGb = RECIPE.engramGiB * 1.073741824;
+  const maxReplicas = Math.max(1, Math.min(
+    preset.hosts * 2,
+    Math.floor(totalVramGb / RECIPE.replicaWeightGb),
+    Math.floor(totalHostRamGb / engramGb)
+  ));
+  const minReplicas = Math.min(preset.hosts, maxReplicas);
+  let replicas = maxReplicas;
+  while (replicas > minReplicas && totalVramGb - replicas * RECIPE.replicaWeightGb < totalStreams * kvPerStreamGb) replicas--;
+
+  const weightsNeededGb = replicas * RECIPE.replicaWeightGb;
+  const weightFitsPool = weightsNeededGb <= totalVramGb;
+  const freeKvVramGb = Math.max(0, totalVramGb - weightsNeededGb);
+  const kvSlots = kvPerStreamGb > 0 ? Math.floor(freeKvVramGb / kvPerStreamGb) : 0;
+  const totalKvNeededGb = totalStreams * kvPerStreamGb;
+  const vramNeededGb = weightsNeededGb + totalKvNeededGb;
+
+  const engramNeedGb = replicas * engramGb;
+  const ramOk = totalHostRamGb >= engramNeedGb;
+
+  // Aggregate decode capacity scales with replicas and GPU count (slight DP sync factor)
+  const dpSync = Math.pow(0.96, Math.max(0, replicas - 1));
+  const aggTokPerSec = preset.gpus * RECIPE.tokPerGpu[preset.vramPerGpu] * dpSync;
+  const reqTokPerSec = totalStreams * targetSpeed;
+
+  const fitsStreams = kvSlots >= totalStreams;
+  const fitsSpeed = aggTokPerSec >= reqTokPerSec;
+
+  const usable = weightFitsPool && ramOk;
+  let status = 'OVER CAPACITY';
+  let rank = 3;
+  if (usable && fitsStreams && fitsSpeed) {
+    status = 'PASS';
+    rank = 1;
+  } else if (usable && (fitsStreams || fitsSpeed)) {
+    status = 'CONDITIONAL';
+    rank = 2;
+  }
+
+  // Share of the load served, limited by the tighter of KV memory and decode speed
+  const streamRatio = kvSlots / Math.max(1, totalStreams);
+  const speedRatio = aggTokPerSec / Math.max(1, reqTokPerSec);
+  const coverage = usable ? Math.min(1, streamRatio, speedRatio) : 0;
+
+  return {
+    preset,
+    status,
+    rank,
+    coverage,
+    replicas,
+    totalVramGb,
+    totalHostRamGb,
+    weightsNeededGb,
+    weightFitsPool,
+    vramNeededGb,
+    freeKvVramGb,
+    kvSlots,
+    engramNeedGb,
+    ramOk,
+    aggTokPerSec,
+    fitsStreams,
+    fitsSpeed
+  };
+}
+
+function evaluatePP(preset, totalStreams, ctxTokens, targetSpeed) {
+  const totalVramGb = preset.gpus * preset.vramPerGpu;
+  const totalHostRamGb = preset.hosts * preset.hostRamGbPerHost;
+  const kvPerStreamGb = (ctxTokens * RECIPE.kvBytesPerToken) / 1e9;
+
+  const stages = Math.max(2, Math.min(8, preset.hosts * 2));
+  const stageOverheadFactor = 1 + (stages - 1) * 0.025; // light pipeline state overhead
+  const weightsNeededGb = RECIPE.replicaWeightGb * stageOverheadFactor;
+  const weightFitsPool = weightsNeededGb <= totalVramGb;
+
+  const freeKvVramGb = Math.max(0, totalVramGb - weightsNeededGb);
+  const kvSlots = kvPerStreamGb > 0 ? Math.floor(freeKvVramGb / kvPerStreamGb) : 0;
+  const totalKvNeededGb = totalStreams * kvPerStreamGb;
+  const vramNeededGb = weightsNeededGb + totalKvNeededGb;
+
+  const engramNeedGb = RECIPE.engramGiB * 1.073741824;
+  const ramOk = totalHostRamGb >= engramNeedGb;
+
+  // Pipeline bubble penalty reduces effective decode throughput
+  const microbatches = 8;
+  const bubble = (stages - 1) / ((stages - 1) + microbatches);
+  const aggTokPerSec = preset.gpus * RECIPE.tokPerGpu[preset.vramPerGpu] * (1 - bubble * 0.55);
+  const reqTokPerSec = totalStreams * targetSpeed;
+
+  const fitsStreams = kvSlots >= totalStreams;
+  const fitsSpeed = aggTokPerSec >= reqTokPerSec;
+
+  const usable = weightFitsPool && ramOk;
+  let status = 'OVER CAPACITY';
+  let rank = 3;
+  if (usable && fitsStreams && fitsSpeed) {
+    status = 'PASS';
+    rank = 1;
+  } else if (usable && (fitsStreams || fitsSpeed)) {
+    status = 'CONDITIONAL';
+    rank = 2;
+  }
+
+  // Share of the load served, limited by the tighter of KV memory and decode speed
+  const streamRatio = kvSlots / Math.max(1, totalStreams);
+  const speedRatio = aggTokPerSec / Math.max(1, reqTokPerSec);
+  const coverage = usable ? Math.min(1, streamRatio, speedRatio) : 0;
+
+  return {
+    preset,
+    status,
+    rank,
+    coverage,
+    stages,
+    totalVramGb,
+    totalHostRamGb,
+    weightsNeededGb,
+    weightFitsPool,
+    vramNeededGb,
+    freeKvVramGb,
+    kvSlots,
+    engramNeedGb,
+    ramOk,
+    aggTokPerSec,
+    bubblePct: bubble * 100,
+    fitsStreams,
+    fitsSpeed
+  };
+}
+
+// PASS: cheapest. Otherwise: whichever serves the most load, then cheapest.
+function pickBest(evaluatedList) {
+  return [...evaluatedList].sort((a, b) => {
+    const aPass = a.status === 'PASS';
+    const bPass = b.status === 'PASS';
+    if (aPass !== bPass) return aPass ? -1 : 1;
+    if (!aPass && a.coverage !== b.coverage) return b.coverage - a.coverage;
+    return a.preset.priceUsd - b.preset.priceUsd;
+  })[0];
+}
+
+function shortfallNote(w) {
+  if (!w.coverage) return '';
+  return ` No single preset is enough: this one covers ${fmt(w.coverage * 100, 0)}% of the load, so plan on about ${fmt(Math.ceil(1 / w.coverage))} such systems.`;
+}
+
+function render() {
+  const users = Math.max(1, parseInt($('users').value, 10) || 1);
+  const streamsPerUser = Math.max(1, parseInt($('streams').value, 10) || 1);
+  const ctxTokens = parseInt($('context').value, 10) || 1048576;
+  const speed = Math.max(5, Math.min(60, parseInt($('speed').value, 10) || 15));
+
+  const totalStreams = users * streamsPerUser;
+  const reqRate = totalStreams * speed;
+  const kvPerStreamGb = (ctxTokens * RECIPE.kvBytesPerToken) / 1e9;
+
+  $('speedVal').textContent = `${speed} tok/s`;
+  $('outStreams').textContent = fmt(totalStreams);
+  $('outReqRate').textContent = `${fmt(reqRate)} tok/s`;
+  $('outKvPerStream').textContent = kvPerStreamGb >= 1 ? `${fmt(kvPerStreamGb, 2)} GB` : `${fmt(kvPerStreamGb * 1000, 1)} MB`;
+  $('outWeightFloor').textContent = `${fmt(RECIPE.replicaWeightGb, 1)} GB`;
+
+  const dpEvals = PRESETS.map(p => evaluateDP(p, totalStreams, ctxTokens, speed));
+  const ppEvals = PRESETS.map(p => evaluatePP(p, totalStreams, ctxTokens, speed));
+
+  const dpWinner = pickBest(dpEvals);
+  const ppWinner = pickBest(ppEvals);
+
+  const dpWhy = dpWinner.status === 'PASS'
+    ? `Cheapest PASS preset for DP with ${dpWinner.replicas} replica(s), ${fmt(dpWinner.kvSlots)} KV slots, and Engram RAM satisfied (${fmt(dpWinner.engramNeedGb, 1)} / ${fmt(dpWinner.totalHostRamGb, 0)} GB).`
+    : `Strongest DP option (${dpWinner.status}): ${dpWinner.weightFitsPool ? 'weights fit' : 'weights exceed VRAM'}, ${fmt(dpWinner.kvSlots)} KV slots vs. ${fmt(totalStreams)} streams, ${fmt(dpWinner.aggTokPerSec, 0)} tok/s vs. ${fmt(reqRate)} tok/s needed.${shortfallNote(dpWinner)}`;
+
+  const ppWhy = ppWinner.status === 'PASS'
+    ? `Cheapest PASS preset for PP with 1× pooled checkpoint (${fmt(ppWinner.weightsNeededGb, 0)} GB), ${ppWinner.stages} stages, and ${fmt(ppWinner.kvSlots)} KV slots.`
+    : `Strongest PP option (${ppWinner.status}): ${ppWinner.weightFitsPool ? 'pooled weights fit' : 'pooled weights exceed VRAM'}, ${fmt(ppWinner.kvSlots)} KV slots vs. ${fmt(totalStreams)} streams, ${fmt(ppWinner.aggTokPerSec, 0)} tok/s after ${fmt(ppWinner.bubblePct, 1)}% bubble.${shortfallNote(ppWinner)}`;
+
+  $('dpCard').innerHTML = `
+    <div class="calc-top">
+      <div>
+        <div class="badge-row">
+          <span class="badge badge-dp">DP Calculator</span>
+          <span class="badge badge-auto">Auto-Selected</span>
+          ${statusBadge(dpWinner.status)}
+        </div>
+        <h3>${dpWinner.preset.label}</h3>
+        <div class="sub">${dpWinner.preset.hosts} host(s) · ${dpWinner.preset.gpus} GPUs · ${dpWinner.replicas} replica(s)</div>
+      </div>
+      <div class="price-box">
+        <small>Est. Price</small>
+        <strong>${fmtUsd(dpWinner.preset.priceUsd)}</strong>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <small>VRAM Needed / Have</small>
+        <strong>${fmt(dpWinner.vramNeededGb, 0)} / ${fmt(dpWinner.totalVramGb, 0)} GB</strong>
+        <span>Weights: ${fmt(dpWinner.weightsNeededGb, 0)} GB</span>
+      </div>
+      <div class="kpi">
+        <small>KV Slots (Memory Bound)</small>
+        <strong>${fmt(dpWinner.kvSlots)} slots</strong>
+        <span>vs. ${fmt(totalStreams)} requested</span>
+      </div>
+      <div class="kpi">
+        <small>Engram Host RAM</small>
+        <strong>${fmt(dpWinner.engramNeedGb, 1)} / ${fmt(dpWinner.totalHostRamGb, 0)} GB</strong>
+        <span>${dpWinner.ramOk ? 'OK' : 'SHORTFALL'}</span>
+      </div>
+      <div class="kpi">
+        <small>Aggregate Decode</small>
+        <strong>${fmt(dpWinner.aggTokPerSec, 0)} tok/s</strong>
+        <span>vs. ${fmt(reqRate)} tok/s target</span>
+      </div>
+    </div>
+
+    <div class="why-box">
+      <h4>Why auto-selected</h4>
+      <p>${dpWhy}</p>
+    </div>
+  `;
+
+  $('ppCard').innerHTML = `
+    <div class="calc-top">
+      <div>
+        <div class="badge-row">
+          <span class="badge badge-pp">PP Calculator</span>
+          <span class="badge badge-auto">Auto-Selected</span>
+          ${statusBadge(ppWinner.status)}
+        </div>
+        <h3>${ppWinner.preset.label}</h3>
+        <div class="sub">${ppWinner.preset.hosts} host(s) · ${ppWinner.preset.gpus} GPUs · ${ppWinner.stages} PP stages</div>
+      </div>
+      <div class="price-box">
+        <small>Est. Price</small>
+        <strong>${fmtUsd(ppWinner.preset.priceUsd)}</strong>
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi">
+        <small>VRAM Needed / Have</small>
+        <strong>${fmt(ppWinner.vramNeededGb, 0)} / ${fmt(ppWinner.totalVramGb, 0)} GB</strong>
+        <span>Weights: ${fmt(ppWinner.weightsNeededGb, 0)} GB</span>
+      </div>
+      <div class="kpi">
+        <small>KV Slots (Memory Bound)</small>
+        <strong>${fmt(ppWinner.kvSlots)} slots</strong>
+        <span>vs. ${fmt(totalStreams)} requested</span>
+      </div>
+      <div class="kpi">
+        <small>Engram Host RAM</small>
+        <strong>${fmt(ppWinner.engramNeedGb, 1)} / ${fmt(ppWinner.totalHostRamGb, 0)} GB</strong>
+        <span>${ppWinner.ramOk ? 'OK' : 'SHORTFALL'}</span>
+      </div>
+      <div class="kpi">
+        <small>Bubble-Adjusted Decode</small>
+        <strong>${fmt(ppWinner.aggTokPerSec, 0)} tok/s</strong>
+        <span>Bubble ${fmt(ppWinner.bubblePct, 1)}% · Target ${fmt(reqRate)}</span>
+      </div>
+    </div>
+
+    <div class="why-box">
+      <h4>Why auto-selected</h4>
+      <p>${ppWhy}</p>
+    </div>
+  `;
+
+  const ppMap = new Map(ppEvals.map(e => [e.preset.id, e]));
+  $('autoTableBody').innerHTML = dpEvals.map(dp => {
+    const pp = ppMap.get(dp.preset.id);
+    const isDpWin = dp.preset.id === dpWinner.preset.id;
+    const isPpWin = pp.preset.id === ppWinner.preset.id;
+    const rowCls = isDpWin && isPpWin ? 'winner-both' : isDpWin ? 'winner-dp' : isPpWin ? 'winner-pp' : '';
+    const dpBc = dp.status === 'PASS' ? 'badge-pass' : dp.status === 'CONDITIONAL' ? 'badge-cond' : 'badge-fail';
+    const ppBc = pp.status === 'PASS' ? 'badge-pass' : pp.status === 'CONDITIONAL' ? 'badge-cond' : 'badge-fail';
+
+    return `
+      <tr class="${rowCls}">
+        <td>
+          <strong>${dp.preset.label}</strong>
+          ${isDpWin ? '<span class="winner-tag tag-dp">DP Winner</span>' : ''}
+          ${isPpWin ? '<span class="winner-tag tag-pp">PP Winner</span>' : ''}
+        </td>
+        <td>${fmt(dp.totalVramGb, 0)} GB</td>
+        <td>${fmt(dp.totalHostRamGb, 0)} GB</td>
+        <td>${dp.replicas}× <span class="badge ${dpBc}">${dp.status}</span></td>
+        <td>${fmt(dp.kvSlots)}</td>
+        <td>${pp.stages}s <span class="badge ${ppBc}">${pp.status}</span></td>
+        <td>${fmt(pp.kvSlots)}</td>
+        <td><strong>${fmtUsd(dp.preset.priceUsd)}</strong></td>
+      </tr>
+    `;
+  }).join('');
+
+  syncMobileVisibility();
+}
+
+function syncMobileVisibility() {
+  const dpCard = $('dpCard');
+  const ppCard = $('ppCard');
+  const tabDp = $('tabDp');
+  const tabPp = $('tabPp');
+
+  if (window.innerWidth <= 960) {
+    dpCard.classList.toggle('hidden-mobile', mobileTab !== 'dp');
+    ppCard.classList.toggle('hidden-mobile', mobileTab !== 'pp');
+    tabDp.classList.toggle('active', mobileTab === 'dp');
+    tabPp.classList.toggle('active', mobileTab === 'pp');
+  } else {
+    dpCard.classList.remove('hidden-mobile');
+    ppCard.classList.remove('hidden-mobile');
+  }
+}
+
+window.setMobileTab = function(tab) {
+  mobileTab = tab;
+  syncMobileVisibility();
+};
+
+['users', 'streams', 'context', 'speed'].forEach(id => {
+  $(id).addEventListener('input', render);
+});
+
+$('resetBtn').addEventListener('click', () => {
+  $('users').value = 250;
+  $('streams').value = 8;
+  $('context').value = '1048576';
+  $('speed').value = 15;
+  render();
+});
+
+window.addEventListener('resize', syncMobileVisibility);
+render();
+</script>
+</body>
+</html>
